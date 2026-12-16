@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.adpulse-labs/google-ads-transparency-winning-spy",
+  "description": "Remote MCP server to spy on competitor Google Search, Shopping, Display & YouTube Winning Ads (30+ days active), ad copy, video links, and EU DSA reach.",
+  "version": "0.2.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://adpulse-labs-1--google-ads-transparency-winning-spy.apify.actor/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <YOUR_APIFY_API_TOKEN> from console.apify.com/settings/integrations",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

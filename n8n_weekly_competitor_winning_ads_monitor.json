@@ -1,0 +1,278 @@
+{
+  "name": "Weekly Competitor Winning Google & YouTube Ads Monitor (Apify -> Slack)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly Competitor Winning Google Ads Spy\n1. Open **1. Set Competitors & Filters** and list your competitor domains (comma-separated, e.g. `monday.com, asana.com, clickup.com`).\n2. In **2. Run Winning Ads Spy (Apify)** and **3. Fetch Strategy Report**, replace `<YOUR_APIFY_API_TOKEN>` (or switch Authentication to Header Auth with `Authorization: Bearer <TOKEN>`).\n3. In **5. Send Executive Alert to Slack**, set your Slack Webhook URL.\n\n**Why this saves money:** `onlyNewAds: true` remembers previously delivered `creative_id`s in `weekly-n8n-competitor-spy` and skips already-seen ads at **$0 charge**, while `minActiveDays: 30` filters out dead short-lived test ads at **$0 charge**.",
+        "height": 280,
+        "width": 540
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Every Monday 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "competitors_csv",
+              "value": "monday.com, clickup.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "region",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "min_active_days",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "cfg-4",
+              "name": "max_ads_per_competitor",
+              "value": 15,
+              "type": "number"
+            },
+            {
+              "id": "cfg-5",
+              "name": "monitor_store_name",
+              "value": "weekly-n8n-competitor-spy",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "1. Set Competitors & Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse-labs~google-ads-transparency-winning-spy/runs?waitForFinish=120",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <YOUR_APIFY_API_TOKEN>"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.competitors_csv.split(',').map(s => s.trim()).filter(Boolean), region: $json.region, adFormat: 'ALL', maxAdsPerQuery: $json.max_ads_per_competitor, minActiveDays: $json.min_active_days, onlyRecentlyActiveDays: 14, onlyNewAds: true, monitorStateName: $json.monitor_store_name, enrichCreativeDetails: true, sortBy: 'WINNING_SCORE' }) }}",
+        "options": {
+          "timeout": 130000
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "2. Run Winning Ads Spy (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/key-value-stores/{{ $json.data.defaultKeyValueStoreId }}/records/WINNING_SUMMARY",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <YOUR_APIFY_API_TOKEN>"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "3. Fetch Strategy Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-new-ads",
+              "leftValue": "={{ $json.overview.total_ads_extracted }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "4. Any New Winning Ads?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const summary = $input.first().json;\nconst ov = summary.overview || {};\nconst lines = [\n  `🚨 *Weekly Competitor Winning Google Ads Digest*`,\n  `• Newly Discovered 30d+ Winning Ads: *${ov.total_ads_extracted || 0}* (Skipped ${ov.already_seen_ads_skipped_free || 0} previously seen ads at $0)`,\n  ''\n];\n\nfor (const comp of (summary.competitors || [])) {\n  if (!comp.ads_extracted) continue;\n  const name = comp.advertiser_name || comp.domain || comp.query;\n  lines.push(`*${name}* — ${comp.strategy_takeaway}`);\n  for (const ad of (comp.top_winning_ads || []).slice(0, 3)) {\n    const reach = ad.impressions_label ? ` | Reach: ${ad.impressions_label}` : '';\n    const copy = ad.headline ? ` — \"${ad.headline}\"` : '';\n    const asset = ad.primary_asset_url ? ` (<${ad.primary_asset_url}|Asset>)` : '';\n    lines.push(`  • [${ad.format}] *${ad.days_active}d active* (Score ${ad.winning_score}${reach})${copy} — <${ad.transparency_url}|View Ad>${asset}`);\n  }\n  lines.push('');\n}\n\nreturn [{ json: { slack_text: lines.join('\\n') } }];"
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Format Slack Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.slack_text }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "5. Send Executive Alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 09:00": {
+      "main": [
+        [
+          {
+            "node": "1. Set Competitors & Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Set Competitors & Filters": {
+      "main": [
+        [
+          {
+            "node": "2. Run Winning Ads Spy (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Run Winning Ads Spy (Apify)": {
+      "main": [
+        [
+          {
+            "node": "3. Fetch Strategy Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Fetch Strategy Summary": {
+      "main": [
+        [
+          {
+            "node": "4. Any New Winning Ads?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Any New Winning Ads?": {
+      "main": [
+        [
+          {
+            "node": "Format Slack Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slack Digest": {
+      "main": [
+        [
+          {
+            "node": "5. Send Executive Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
