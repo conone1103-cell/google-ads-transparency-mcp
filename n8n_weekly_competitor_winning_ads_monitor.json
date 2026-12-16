@@ -3,9 +3,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Weekly Competitor Winning Google Ads Spy\n1. Open **1. Set Competitors & Filters** and list your competitor domains (comma-separated, e.g. `monday.com, asana.com, clickup.com`).\n2. In **2. Run Winning Ads Spy (Apify)** and **3. Fetch Strategy Report**, replace `<YOUR_APIFY_API_TOKEN>` (or switch Authentication to Header Auth with `Authorization: Bearer <TOKEN>`).\n3. In **5. Send Executive Alert to Slack**, set your Slack Webhook URL.\n\n**Why this saves money:** `onlyNewAds: true` remembers previously delivered `creative_id`s in `weekly-n8n-competitor-spy` and skips already-seen ads at **$0 charge**, while `minActiveDays: 30` filters out dead short-lived test ads at **$0 charge**.",
-        "height": 280,
-        "width": 540
+        "content": "## Weekly Competitor Winning Google Ads Spy\n1. Open **1. Set Competitors & Filters** and list your competitor domains (comma-separated, e.g. `monday.com, asana.com, clickup.com`).\n2. In **2. Start Winning Ads Spy**, **2c. Poll Run Status**, and **3. Fetch Strategy Summary**, replace `<YOUR_APIFY_API_TOKEN>` (or switch Authentication to Header Auth with `Authorization: Bearer <TOKEN>`).\n3. In **5. Send Executive Alert to Slack**, set your Slack Webhook URL.\n\n**Why this saves money:** `onlyNewAds: true` remembers previously delivered `creative_id`s in `weekly-n8n-competitor-spy` and skips already-seen ads at **$0 charge**, while `minActiveDays: 30` filters out dead short-lived test ads at **$0 charge**.",
+        "height": 290,
+        "width": 560
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000001",
       "name": "Setup Instructions",
@@ -89,7 +89,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/adpulse-labs~google-ads-transparency-winning-spy/runs?waitForFinish=120",
+        "url": "https://api.apify.com/v2/acts/adpulse-labs~google-ads-transparency-winning-spy/runs?waitForFinish=60",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -103,15 +103,106 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ queries: $json.competitors_csv.split(',').map(s => s.trim()).filter(Boolean), region: $json.region, adFormat: 'ALL', maxAdsPerQuery: $json.max_ads_per_competitor, minActiveDays: $json.min_active_days, onlyRecentlyActiveDays: 14, onlyNewAds: true, monitorStateName: $json.monitor_store_name, enrichCreativeDetails: true, sortBy: 'WINNING_SCORE' }) }}",
         "options": {
-          "timeout": 130000
+          "timeout": 75000
         }
       },
       "id": "a1b2c3d4-0004-4000-8000-000000000004",
-      "name": "2. Run Winning Ads Spy (Apify)",
+      "name": "2. Start Winning Ads Spy",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         640,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-still-running",
+              "leftValue": "={{ ['READY', 'RUNNING'].includes($json.data.status) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "2b. Still Running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $json.data.id }}?waitForFinish=60",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <YOUR_APIFY_API_TOKEN>"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 75000
+        }
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "2c. Poll Run Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-run-succeeded",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0011-4000-8000-000000000011",
+      "name": "2d. Run Succeeded?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
         400
       ]
     },
@@ -134,7 +225,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        1360,
         400
       ]
     },
@@ -167,20 +258,20 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1120,
+        1600,
         400
       ]
     },
     {
       "parameters": {
-        "jsCode": "const summary = $input.first().json;\nconst ov = summary.overview || {};\nconst lines = [\n  `🚨 *Weekly Competitor Winning Google Ads Digest*`,\n  `• Newly Discovered 30d+ Winning Ads: *${ov.total_ads_extracted || 0}* (Skipped ${ov.already_seen_ads_skipped_free || 0} previously seen ads at $0)`,\n  ''\n];\n\nfor (const comp of (summary.competitors || [])) {\n  if (!comp.ads_extracted) continue;\n  const name = comp.advertiser_name || comp.domain || comp.query;\n  lines.push(`*${name}* — ${comp.strategy_takeaway}`);\n  for (const ad of (comp.top_winning_ads || []).slice(0, 3)) {\n    const reach = ad.impressions_label ? ` | Reach: ${ad.impressions_label}` : '';\n    const copy = ad.headline ? ` — \"${ad.headline}\"` : '';\n    const asset = ad.primary_asset_url ? ` (<${ad.primary_asset_url}|Asset>)` : '';\n    lines.push(`  • [${ad.format}] *${ad.days_active}d active* (Score ${ad.winning_score}${reach})${copy} — <${ad.transparency_url}|View Ad>${asset}`);\n  }\n  lines.push('');\n}\n\nreturn [{ json: { slack_text: lines.join('\\n') } }];"
+        "jsCode": "const esc = (val) => String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst safeUrl = (raw) => {\n  const u = String(raw ?? '').trim();\n  if (!u.startsWith('https://') && !u.startsWith('http://')) return '';\n  return encodeURI(u).replace(/[|<>]/g, '');\n};\n\nconst summary = $input.first().json;\nconst ov = summary.overview || {};\nconst lines = [\n  `🚨 *Weekly Competitor Winning Google Ads Digest*`,\n  `• Newly Discovered 30d+ Winning Ads: *${Number(ov.total_ads_extracted || 0)}* (Skipped ${Number(ov.already_seen_ads_skipped_free || 0)} previously seen ads at $0)`,\n  ''\n];\n\nfor (const comp of (summary.competitors || [])) {\n  if (!comp.ads_extracted) continue;\n  const name = esc(comp.advertiser_name || comp.domain || comp.query);\n  const takeaway = esc(comp.strategy_takeaway || '');\n  lines.push(`*${name}* — ${takeaway}`);\n  for (const ad of (comp.top_winning_ads || []).slice(0, 3)) {\n    const reach = ad.impressions_label ? ` | Reach: ${esc(ad.impressions_label)}` : '';\n    const copy = ad.headline ? ` — \"${esc(ad.headline)}\"` : '';\n    const tUrl = safeUrl(ad.transparency_url);\n    const aUrl = safeUrl(ad.primary_asset_url);\n    const viewLink = tUrl ? ` — <${tUrl}|View Ad>` : '';\n    const assetLink = aUrl ? ` (<${aUrl}|Asset>)` : '';\n    lines.push(`  • [${esc(ad.format)}] *${Number(ad.days_active || 0)}d active* (Score ${Number(ad.winning_score || 0)}${reach})${copy}${viewLink}${assetLink}`);\n  }\n  lines.push('');\n}\n\nreturn [{ json: { slack_text: lines.join('\\n') } }];"
       },
       "id": "a1b2c3d4-0007-4000-8000-000000000007",
       "name": "Format Slack Digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1360,
+        1840,
         320
       ]
     },
@@ -198,7 +289,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1600,
+        2080,
         320
       ]
     }
@@ -219,14 +310,54 @@
       "main": [
         [
           {
-            "node": "2. Run Winning Ads Spy (Apify)",
+            "node": "2. Start Winning Ads Spy",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "2. Run Winning Ads Spy (Apify)": {
+    "2. Start Winning Ads Spy": {
+      "main": [
+        [
+          {
+            "node": "2b. Still Running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2b. Still Running?": {
+      "main": [
+        [
+          {
+            "node": "2c. Poll Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "2d. Run Succeeded?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2c. Poll Run Status": {
+      "main": [
+        [
+          {
+            "node": "2b. Still Running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2d. Run Succeeded?": {
       "main": [
         [
           {

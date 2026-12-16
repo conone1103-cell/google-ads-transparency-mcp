@@ -1,8 +1,14 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
-  "name": "io.github.adpulse-labs/google-ads-transparency-winning-spy",
-  "description": "Remote MCP server to spy on competitor Google Search, Shopping, Display & YouTube Winning Ads (30+ days active), ad copy, video links, and EU DSA reach.",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.conone1103-cell/google-ads-transparency-winning-spy",
+  "title": "Google Ads Transparency & Winning Ads Spy",
+  "description": "Spy on competitor Google Search, Shopping & YouTube Winning Ads (30+ days), copy, video & EU reach.",
   "version": "0.2.0",
+  "websiteUrl": "https://apify.com/adpulse-labs/google-ads-transparency-winning-spy",
+  "repository": {
+    "url": "https://github.com/conone1103-cell/google-ads-transparency-mcp",
+    "source": "github"
+  },
   "remotes": [
     {
       "type": "streamable-http",
